@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Korkociąg</title>
+<style>
+    body{
+        margin:0;
+        display:flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+
+    }
+    canvas{
+        width:1000px;
+        heigth:600px;
+        border:2px solid white;
+
+    }
+    </style>
+</head>
+<body>
+<canvas id="glcanvas">
+
+
+</canvas>
+ 
+<script>
+const gl = document.getElementById("glcanvas").getContext("webgl");
+ 
+
+const vs = `
+attribute vec4 aPosition;
+uniform mat4 uMatrix;
+void main() {
+  gl_Position = uMatrix * aPosition;
+}`;
+const fs = `
+precision mediump float;
+uniform vec4 uColor;
+void main() {
+  gl_FragColor = uColor;
+}`;
+ 
+function shader(type, src){
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  return s;
+}
+ 
+const program = gl.createProgram();
+gl.attachShader(program, shader(gl.VERTEX_SHADER, vs));
+gl.attachShader(program, shader(gl.FRAGMENT_SHADER, fs));
+gl.linkProgram(program);
+gl.useProgram(program);
+ 
+const posLoc = gl.getAttribLocation(program, "aPosition");
+const colorLoc = gl.getUniformLocation(program, "uColor");
+const matrixLoc = gl.getUniformLocation(program, "uMatrix");
+ 
+
+let rotX=0, rotY=0, rotZ=0;
+ 
+
+window.addEventListener("keydown", e=>{
+  if(e.key==="ArrowUp") rotX-=0.1;
+  if(e.key==="ArrowDown") rotX+=0.1;
+  if(e.key==="ArrowLeft") rotY-=0.1;
+  if(e.key==="ArrowRight") rotY+=0.1;
+  if(e.key==="PageUp") rotZ+=0.1;
+  if(e.key==="PageDown") rotZ-=0.1;
+});
+ 
+
+function matrix(){
+  const c=Math.cos,s=Math.sin;
+  return new Float32Array([
+    c(rotY),0,s(rotY),0,
+    s(rotX)*s(rotY),c(rotX),-s(rotX)*c(rotY),0,
+    -c(rotX)*s(rotY),s(rotX),c(rotX)*c(rotY),0,
+    0,0,0,1
+  ]);
+}
+ 
+
+function corkscrew(N=200){
+  let pts=[];
+  for(let i=0;i<N;i++){
+    let t=i*0.2;
+    let r=0.01*i;
+    pts.push(
+      r*Math.cos(t),
+      r*Math.sin(t),
+      0.02*i
+    );
+  }
+  return new Float32Array(pts);
+}
+const buf=gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+gl.bufferData(gl.ARRAY_BUFFER, corkscrew(), gl.STATIC_DRAW);
+function display(){
+  gl.clearColor(0,0,0,1);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.uniformMatrix4fv(matrixLoc,false,matrix());
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.vertexAttribPointer(posLoc,3,gl.FLOAT,false,0,0);
+  gl.enableVertexAttribArray(posLoc);
+ 
+  gl.uniform4f(colorLoc,0,1,0,1); 
+  gl.drawArrays(gl.LINE_STRIP,0,200);
+  requestAnimationFrame(display);
+}
+display();
+</script>
+</body>
+</html>
